@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "server": "npm --prefix server run dev",
     "server:install": "npm --prefix server install",
-    "db:setup": "npm --prefix server run db:setup"
+    "db:setup": "npm --prefix server run db:setup",
+    "db:seed": "npm --prefix server run db:seed"
   },
   "dependencies": {
     "react": "^18.3.1",

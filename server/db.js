@@ -1,14 +1,37 @@
 import pg from 'pg'
+import pgpass from 'pgpass'
 
 export const dbConfig = {
   host: process.env.PGHOST || 'localhost',
-  port: Number(process.env.PGPORT) || 5432,
+  port: Number(process.env.PGPORT) || 5433,
   user: process.env.PGUSER || 'postgres',
-  password: process.env.PGPASSWORD,
-  database: process.env.PGDATABASE || 'todo_app',
+  database: process.env.PGDATABASE || 'todoapp',
 }
 
-export const pool = new pg.Pool(dbConfig)
+// The password is never stored in the project. It comes from PGPASSWORD if set,
+// otherwise from the user's pgpass file (%APPDATA%\postgresql\pgpass.conf on
+// Windows, ~/.pgpass elsewhere, or the path in PGPASSFILE).
+function readPgpass(config) {
+  return new Promise((resolve, reject) => {
+    pgpass(config, (password) => {
+      if (password) return resolve(password)
+      reject(new Error(
+        `No password for ${config.user}@${config.host}:${config.port} found in your pgpass file`
+      ))
+    })
+  })
+}
+
+// Builds connection settings, e.g. connectionConfig({ database: 'postgres' })
+export function connectionConfig(overrides = {}) {
+  const config = { ...dbConfig, ...overrides }
+  return {
+    ...config,
+    password: process.env.PGPASSWORD || (() => readPgpass(config)),
+  }
+}
+
+export const pool = new pg.Pool(connectionConfig())
 
 export const SCHEMA = `
   CREATE TABLE IF NOT EXISTS tasks (
@@ -25,9 +48,17 @@ export async function initDb() {
   await pool.query(SCHEMA)
 }
 
-export async function getAllTasks() {
-  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM tasks ORDER BY id`)
+// complete: true = only completed, false = only open, undefined = all
+export async function getAllTasks({ complete } = {}) {
+  const { rows } = typeof complete === 'boolean'
+    ? await pool.query(`SELECT ${COLUMNS} FROM tasks WHERE complete = $1 ORDER BY id`, [complete])
+    : await pool.query(`SELECT ${COLUMNS} FROM tasks ORDER BY id`)
   return rows
+}
+
+export async function getTaskById(id) {
+  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM tasks WHERE id = $1`, [id])
+  return rows[0] ?? null
 }
 
 export async function createTask(input) {
@@ -51,7 +82,8 @@ export async function updateTask(id, { input = null, complete = null }) {
   return rows[0] ?? null
 }
 
+// Returns the deleted task, or null if it didn't exist
 export async function deleteTask(id) {
-  const { rowCount } = await pool.query('DELETE FROM tasks WHERE id = $1', [id])
-  return rowCount > 0
+  const { rows } = await pool.query(`DELETE FROM tasks WHERE id = $1 RETURNING ${COLUMNS}`, [id])
+  return rows[0] ?? null
 }

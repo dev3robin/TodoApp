@@ -1,12 +1,12 @@
 // Creates the database (if missing) and the tasks table.
 // Run with: npm run db:setup
 import pg from 'pg'
-import { dbConfig, SCHEMA } from '../db.js'
+import { dbConfig, connectionConfig, SCHEMA } from '../db.js'
 
-const { database, ...serverConfig } = dbConfig
+const { database } = dbConfig
 
 // Connect to the default "postgres" database to create ours
-const admin = new pg.Client({ ...serverConfig, database: 'postgres' })
+const admin = new pg.Client(connectionConfig({ database: 'postgres' }))
 await admin.connect()
 const { rowCount } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [database])
 if (rowCount === 0) {
@@ -18,7 +18,7 @@ if (rowCount === 0) {
 await admin.end()
 
 // Create the table inside the app database
-const client = new pg.Client(dbConfig)
+const client = new pg.Client(connectionConfig())
 await client.connect()
 await client.query(SCHEMA)
 await client.end()

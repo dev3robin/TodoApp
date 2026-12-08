@@ -29,7 +29,10 @@ app.use((err, req, res, next) => {
 try {
   await initDb()
 } catch (err) {
-  console.error('Could not connect to PostgreSQL. Check the settings in server/.env.')
+  console.error(
+    'Could not connect to PostgreSQL. Check that the todoapp-db container is running, ' +
+    'the settings in server/.env, and the password line in your pgpass file.'
+  )
   console.error(err.message || err.code)
   process.exit(1)
 }

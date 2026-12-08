@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getAllTasks, createTask, updateTask, deleteTask } from '../db.js'
+import { getAllTasks, getTaskById, createTask, updateTask, deleteTask } from '../db.js'
 
 const router = Router()
 
@@ -13,9 +13,26 @@ function parseId(req, res) {
   return id
 }
 
-// GET /api/tasks - list all tasks
+const STATUS_FILTERS = { all: undefined, open: false, completed: true }
+
+// GET /api/tasks?status=all|open|completed - list tasks (default: all)
 router.get('/', async (req, res) => {
-  res.json(await getAllTasks())
+  const status = req.query.status ?? 'all'
+  if (!Object.hasOwn(STATUS_FILTERS, status)) {
+    return res.status(400).json({ error: 'status must be one of: all, open, completed' })
+  }
+  res.json(await getAllTasks({ complete: STATUS_FILTERS[status] }))
+})
+
+// GET /api/tasks/:id - get one task
+router.get('/:id', async (req, res) => {
+  const id = parseId(req, res)
+  if (id === null) return
+  const task = await getTaskById(id)
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' })
+  }
+  res.json(task)
 })
 
 // POST /api/tasks - create a task { input }
@@ -46,10 +63,11 @@ router.patch('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const id = parseId(req, res)
   if (id === null) return
-  if (!(await deleteTask(id))) {
+  const task = await deleteTask(id)
+  if (!task) {
     return res.status(404).json({ error: 'Task not found' })
   }
-  res.status(204).end()
+  res.json({ message: 'Task deleted', task })
 })
 
 export default router
