@@ -4,37 +4,38 @@ import Tabs from './components/tabs'
 import TodoInput from './components/todoInput'
 import './App.css'
 import TodoList from './components/todoList'
+import { getTasks, createTask, updateTask, deleteTask } from './api'
 function App() {
   const [selectedTab, setSelectedTab]=useState('Open')
   const [tasks, setTasks]=useState([])
-  function addTasks(newTask){
-    let newTasks=[...tasks, { input: newTask,complete: false }]
-    setTasks(newTasks)
-    saveTasks(newTasks)
+  async function addTasks(newTask){
+    try {
+      const created = await createTask(newTask)
+      setTasks(prev => [...prev, created])
+    } catch (err) {
+      console.error('Failed to add task:', err)
+    }
   }
-  function deleteTasks(index){
-    let filterdTasks = tasks.filter((val, valIndex) =>{
-      return valIndex !== index
-    })
-    setTasks(filterdTasks)
-    saveTasks(filterdTasks)
+  async function deleteTasks(id){
+    try {
+      await deleteTask(id)
+      setTasks(prev => prev.filter(task => task.id !== id))
+    } catch (err) {
+      console.error('Failed to delete task:', err)
+    }
   }
-  function editTasks(index){
-    let newTasksList=[...tasks]
-    let completedTodo=tasks[index]
-    completedTodo['complete']= true
-    newTasksList[index]=completedTodo
-    setTasks(newTasksList)
-    saveTasks(newTasksList)
-
-  }
-  function saveTasks(currTasks){
-    localStorage.setItem('todo-app',JSON.stringify({tasks: currTasks}))
+  async function editTasks(id){
+    try {
+      const updated = await updateTask(id, { complete: true })
+      setTasks(prev => prev.map(task => task.id === id ? updated : task))
+    } catch (err) {
+      console.error('Failed to update task:', err)
+    }
   }
   useEffect(()=>{
-    if(!localStorage || !localStorage.getItem('todo-app')){return}
-    let db =JSON.parse(localStorage.getItem('todo-app'))
-    setTasks(db.tasks)
+    getTasks()
+      .then(setTasks)
+      .catch(err => console.error('Failed to load tasks:', err))
   }, [])
 
   return (

@@ -1,0 +1,18 @@
+{
+  "name": "todo_app_server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --watch-path=index.js --watch-path=db.js --watch-path=routes --env-file-if-exists=.env index.js",
+    "start": "node --env-file-if-exists=.env index.js",
+    "db:setup": "node --env-file-if-exists=.env scripts/setup-db.js",
+    "db:seed": "node --env-file-if-exists=.env scripts/seed.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "pgpass": "^1.0.6"
+  }
+}

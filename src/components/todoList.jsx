@@ -8,11 +8,11 @@ function TodoList(props){
             tasks.filter(val => !val.complete)
       return (
             <div className="card-container">
-                  {filterTodoList.map((task, todoIndex) => {
+                  {filterTodoList.map((task) => {
                         return (
-                              <TodoCard 
-                                    key={todoIndex}
-                                    todoIndex={todoIndex}
+                              <TodoCard
+                                    key={task.id}
+                                    todoId={task.id}
                                     task={task}   
                                     deleteTasks={deleteTasks} 
                                     editTasks={editTasks}
