@@ -1,10 +1,10 @@
 function TodoCard(props){
-      const {task,deleteTasks,todoIndex,editTasks}=props
+      const {task,deleteTasks,todoId,editTasks}=props
       function handleDeleteClick(){
-            deleteTasks(todoIndex)
+            deleteTasks(todoId)
       }
       function handleEdit(){
-            editTasks(todoIndex)
+            editTasks(todoId)
       }
       return (
             <>
